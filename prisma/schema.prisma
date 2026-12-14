@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql" // MariaDB uses the mysql provider
+}
+
+// All money values are stored as integer cents to avoid floating-point errors.
+
+model User {
+  id           Int           @id @default(autoincrement())
+  username     String        @unique
+  passwordHash String
+  balance      Int           @default(0)
+  // Provably fair: the secret seed for the user's NEXT hand. Only its hash is ever shown before the hand.
+  nextServerSeed     String?
+  nextServerSeedHash String?
+  createdAt    DateTime      @default(now())
+  sessions     Session[]
+  transactions Transaction[]
+  games        Game[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id // SHA-256 hash of the cookie token (raw token is never stored)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+enum TransactionType {
+  SIGNUP_BONUS
+  DEPOSIT
+  WITHDRAWAL
+  BET
+  PAYOUT
+}
+
+model Transaction {
+  id           Int             @id @default(autoincrement())
+  userId       Int
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         TransactionType
+  amount       Int // signed: positive = credit, negative = debit
+  balanceAfter Int
+  gameId       Int?
+  game         Game?           @relation(fields: [gameId], references: [id])
+  createdAt    DateTime        @default(now())
+
+  @@index([userId, createdAt])
+  @@map("transactions")
+}
+
+enum GameStatus {
+  ACTIVE
+  FINISHED
+}
+
+enum GameOutcome {
+  BLACKJACK
+  WIN
+  PUSH
+  LOSE
+}
+
+model Game {
+  id           Int           @id @default(autoincrement())
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status       GameStatus    @default(ACTIVE)
+  bet          Int
+  state        Json // shoe, player hand, dealer hand — never sent raw to the client
+  outcome      GameOutcome?
+  payout       Int           @default(0)
+  // Provably fair: serverSeed is only revealed to the player once the hand is finished.
+  serverSeed     String?
+  serverSeedHash String?
+  clientSeed     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@index([userId, status])
+  @@map("games")
+}

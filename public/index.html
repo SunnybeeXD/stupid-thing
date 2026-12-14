@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blackjack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ========== AUTH ========== -->
+  <main id="auth-view" class="view hidden">
+    <div class="auth-card">
+      <h1 class="logo">Blackjack</h1>
+      <p class="tagline">Play money only · 3:2 blackjack · dealer stands on 17</p>
+      <div class="tabs">
+        <button class="tab active" data-mode="login">Log in</button>
+        <button class="tab" data-mode="register">Create account</button>
+      </div>
+      <form id="auth-form" autocomplete="on">
+        <label>Username
+          <input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" />
+        </label>
+        <label>Password
+          <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" />
+        </label>
+        <p class="hint" id="auth-hint"></p>
+        <button type="submit" class="btn primary wide" id="auth-submit">Log in</button>
+        <p class="error" id="auth-error"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- ========== APP ========== -->
+  <div id="app-view" class="view hidden">
+    <header class="topbar">
+      <span class="logo small">Blackjack</span>
+      <div class="topbar-right">
+        <span class="user" id="username"></span>
+        <span class="balance-pill">Balance <strong id="balance">$0.00</strong></span>
+        <button class="btn ghost" id="wallet-btn">Wallet</button>
+        <button class="btn ghost" id="logout-btn">Log out</button>
+      </div>
+    </header>
+
+    <section class="table">
+      <div class="hand-area">
+        <div class="hand-label">Dealer <span class="score" id="dealer-score"></span></div>
+        <div class="hand" id="dealer-hand"></div>
+      </div>
+
+      <div class="banner" id="banner"></div>
+
+      <div class="hand-area">
+        <div class="hand" id="player-hand"></div>
+        <div class="hand-label">You <span class="score" id="player-score"></span> <span class="bet-tag" id="bet-tag"></span></div>
+      </div>
+
+      <div class="controls" id="betting-controls">
+        <div class="chips">
+          <button class="chip c1" data-chip="100">$1</button>
+          <button class="chip c5" data-chip="500">$5</button>
+          <button class="chip c25" data-chip="2500">$25</button>
+          <button class="chip c100" data-chip="10000">$100</button>
+          <button class="chip c500" data-chip="50000">$500</button>
+        </div>
+        <div class="bet-row">
+          <span>Bet: <strong id="bet-amount">$0</strong></span>
+          <button class="btn ghost" id="clear-bet">Clear</button>
+          <button class="btn primary" id="deal-btn">Deal</button>
+        </div>
+      </div>
+
+      <div class="controls hidden" id="play-controls">
+        <button class="btn action" data-action="hit">Hit</button>
+        <button class="btn action" data-action="stand">Stand</button>
+        <button class="btn action" data-action="double">Double</button>
+      </div>
+      <p class="error center" id="game-error"></p>
+
+      <section class="fair" aria-label="Provably fair">
+        <div class="fair-head">
+          <strong>Provably fair</strong>
+          <span class="fair-note">The deck for your next hand is locked in before you bet.</span>
+        </div>
+        <div class="fair-row">
+          <span class="fair-label">Next hand's server seed hash</span>
+          <code id="fair-hash">loading…</code>
+        </div>
+        <div class="fair-row">
+          <label class="fair-label" for="client-seed">Your seed (new random one each hand, or type your own)</label>
+          <div class="seed-input">
+            <input id="client-seed" maxlength="64" spellcheck="false" autocomplete="off" />
+            <button class="btn ghost small" id="new-seed" type="button">New</button>
+          </div>
+        </div>
+        <div class="fair-row hidden" id="fair-last">
+          <span>Hand #<span id="fair-last-id"></span> is over, and its server seed has been revealed.</span>
+          <button class="btn small" id="verify-last" type="button">Verify this hand</button>
+        </div>
+        <div id="fair-result"></div>
+        <details class="fair-how">
+          <summary>How does this work?</summary>
+          <ol>
+            <li>Before each hand, the server picks a secret <em>server seed</em> and shows you only its SHA-256 hash (above). It can't change the seed later without the hash changing.</li>
+            <li>When you deal, your browser sends <em>your seed</em>. The server committed first, so it can't choose a deck that beats your seed.</li>
+            <li>The 6-deck shoe is shuffled using both seeds, by a fixed public method.</li>
+            <li>When the hand ends, the server reveals its seed. <strong>Verify</strong> rebuilds the deck in your browser and checks every card, the dealer's draws, and your payout.</li>
+          </ol>
+          <p>The shuffle code is at <code>/shared/engine.js</code>, so you can check it yourself.</p>
+        </details>
+      </section>
+    </section>
+  </div>
+
+  <!-- ========== WALLET DRAWER ========== -->
+  <aside id="wallet" class="drawer hidden" aria-label="Wallet">
+    <div class="drawer-head">
+      <h2>Wallet</h2>
+      <button class="btn ghost" id="wallet-close">✕</button>
+    </div>
+    <div class="wallet-balance">
+      <span>Current balance</span>
+      <strong id="wallet-balance">$0.00</strong>
+    </div>
+    <div class="summary" id="wallet-summary"></div>
+    <form id="money-form" class="money-form">
+      <label>Amount (USD)
+        <input name="amount" type="number" min="1" step="0.01" required placeholder="100.00" />
+      </label>
+      <div class="money-buttons">
+        <button type="submit" class="btn primary" data-op="deposit">Deposit</button>
+        <button type="submit" class="btn" data-op="withdraw">Withdraw</button>
+      </div>
+      <p class="error" id="wallet-error"></p>
+    </form>
+    <h3>Recent activity</h3>
+    <ul class="txns" id="txns"></ul>
+    <h3>Hand history</h3>
+    <ul class="hands" id="hands"></ul>
+  </aside>
+  <div id="scrim" class="scrim hidden"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

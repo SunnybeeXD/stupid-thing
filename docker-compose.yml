@@ -1,0 +1,14 @@
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: blackjack
+      MARIADB_USER: blackjack
+      MARIADB_PASSWORD: blackjack
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+volumes:
+  dbdata:
