@@ -1,4 +1,4 @@
-# Blackjack — Fastify + Prisma + MariaDB/MySQL
+# Blackjack — Fastify + Prisma + PostgreSQL
 
 A single-player blackjack web app with user accounts and a play-money wallet.
 
@@ -12,10 +12,10 @@ A single-player blackjack web app with user accounts and a play-money wallet.
 
 ## Quick start
 
-Requires Node.js 22+ and MariaDB or MySQL (or Docker).
+Requires Node.js 22+ and PostgreSQL (or Docker).
 
 ```bash
-# 1. Start MariaDB (or point DATABASE_URL at your own MariaDB/MySQL)
+# 1. Start Postgres (or point DATABASE_URL at your own, e.g. Neon, Supabase or Render)
 docker compose up -d
 
 # 2. Configure
@@ -75,7 +75,7 @@ prisma/migrations/            SQL migrations (run `npm run db:deploy` after upda
 prisma.config.mjs             Prisma 7 config (reads DATABASE_URL)
 src/app.js                    Fastify app: security headers, cookies, rate limits, static files
 src/server.js                 entry point: builds the app and starts listening
-src/db.js                     Prisma client (MariaDB adapter), row locking, ledger helper
+src/db.js                     Prisma client (pg adapter), row locking, ledger helper
 src/auth.js                   session creation + requireAuth hook
 src/routes/                   auth, wallet, game endpoints
 shared/engine.js              game engine + provably fair shuffle, used by server AND browser
@@ -83,16 +83,23 @@ public/                       frontend (vanilla HTML/CSS/JS)
 test/                         node:test unit + API tests
 ```
 
+## Deploying to Render
+
+1. Push this project to GitHub and create a **Web Service** on Render from the repo.
+2. Settings:
+   - **Root Directory**: empty if `package.json` is at the top of the repo
+   - **Build Command**: `npm install --include=dev` (Prisma's CLI is a dev dependency)
+   - **Start Command**: `npm run db:deploy && npm start` (applies any new migrations, then starts)
+3. **Environment variables**: `DATABASE_URL` (your Postgres URL), `NODE_ENV=production`, `NODE_VERSION=22`.
+
+For the database, use Render Postgres (free ones expire after 30 days) or a free Neon / Supabase database.
+With Neon, use the direct connection string (the host without `-pooler`) so migrations run reliably.
+
 ## Deploying to Plesk
 
-1. **Databases → Add Database** (MariaDB). Note the full database name (Plesk adds a prefix such as `sunnybee_`), user name and password.
-2. Upload the project (without `node_modules`) and point the Node.js settings at it:
-   - **Application Startup File**: `app.cjs` (Passenger can't load ES modules directly; this wrapper starts `src/server.js`)
-   - **Document Root**: the `public` folder
-   - **Custom environment variables**: `DATABASE_URL=mysql://USER:PASSWORD@localhost:3306/DBNAME` and `NODE_ENV=production`
-3. Click **NPM install**, then **Run script** → `db:deploy`, then enable/restart the app. Turn on HTTPS (Let's Encrypt).
-
-If `db:deploy` fails, `npx prisma db push` creates the tables straight from the schema.
+Plesk needs a PostgreSQL server added under Tools & Settings → Database Servers (many hosts only offer MariaDB).
+Set the **Application Startup File** to `app.cjs`, the **Document Root** to `public`, add `DATABASE_URL` and
+`NODE_ENV=production`, click **NPM install**, then **Run script** → `run db:deploy`.
 
 ## Production notes
 

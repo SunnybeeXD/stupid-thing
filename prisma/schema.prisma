@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql" // MariaDB uses the mysql provider
+  provider = "postgresql"
 }
 
 // All money values are stored as integer cents to avoid floating-point errors.

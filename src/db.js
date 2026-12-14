@@ -1,9 +1,9 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
-import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-// DATABASE_URL looks like mysql://USER:PASSWORD@localhost:3306/DBNAME
-const adapter = new PrismaMariaDb(process.env.DATABASE_URL);
+// DATABASE_URL looks like postgresql://USER:PASSWORD@HOST:5432/DBNAME
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 export const prisma = new PrismaClient({ adapter });
 
 export class HttpError extends Error {
@@ -19,7 +19,7 @@ export class HttpError extends Error {
  * are serialised and the balance can never go negative or be double-spent.
  */
 export async function lockUser(tx, userId) {
-  const rows = await tx.$queryRaw`SELECT id, balance FROM \`users\` WHERE id = ${userId} FOR UPDATE`;
+  const rows = await tx.$queryRaw`SELECT id, balance FROM "users" WHERE id = ${userId} FOR UPDATE`;
   if (!rows.length) throw new HttpError(404, 'User not found');
   return rows[0];
 }

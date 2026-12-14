@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Blackjack web app with login and money management (Fastify + Prisma + MariaDB/MySQL)",
+  "description": "Blackjack web app with login and money management (Fastify + Prisma + PostgreSQL)",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
@@ -22,11 +22,12 @@
     "@fastify/helmet": "^13.0.0",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^8.2.0",
-    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.0",
     "dotenv": "^16.4.0",
-    "fastify": "^5.6.0"
+    "fastify": "^5.6.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "prisma": "^7.10.1"

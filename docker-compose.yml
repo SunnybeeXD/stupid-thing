@@ -1,14 +1,13 @@
 services:
   db:
-    image: mariadb:11
+    image: postgres:16
     environment:
-      MARIADB_ROOT_PASSWORD: root
-      MARIADB_DATABASE: blackjack
-      MARIADB_USER: blackjack
-      MARIADB_PASSWORD: blackjack
+      POSTGRES_USER: blackjack
+      POSTGRES_PASSWORD: blackjack
+      POSTGRES_DB: blackjack
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - dbdata:/var/lib/mysql
+      - pgdata:/var/lib/postgresql/data
 volumes:
-  dbdata:
+  pgdata:
